@@ -181,7 +181,7 @@
     <button id="retryBtn">PLAY AGAIN</button>
   </div>
 
-  <script src="https://cloudflare.com"></script>
+  <script src="three.min.js"></script>
   <script>
     // --- AUDIO ENGINE ---
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -223,3 +223,4 @@
           g.gain.setValueAtTime(0.05, actx.currentTime);
           g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
           osc.connect(g); g.connect(actx.destination);
+          osc.start(); osc.stop(actx.currentTime + 0.19);
