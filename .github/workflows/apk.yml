@@ -27,18 +27,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Wrap HTML Game & Configure Landscape Fullscreen
+      - name: Wrap HTML Game & Configure Landscape
         run: |
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "NeonShooter3D" "com.onyxz.neonshooter" --web-dir www
           npx cap add android
-
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/Theme.AppCompat.Light.NoActionBar/Theme.AppCompat.NoActionBar.FullScreen/' android/app/src/main/res/values/styles.xml
-
           npx cap sync android
 
       - name: Build Debug APK
