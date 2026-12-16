@@ -1,62 +1,40 @@
-name: Build Offline Landscape APK
-
+name: Build APK
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Wrap Game, Bundle Three.js & Configure Landscape
+      - name: Build Android Project
         run: |
-          mkdir -p www assets
+          mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install three@0.128.0 @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
-          cp node_modules/three/build/three.min.js www/three.min.js
-          npx cap init "NeonShooter3D" "com.onyxz.neonshooter" --web-dir www
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "NeonShooter" "com.onyxz.shooter" --web-dir www
           npx cap add android
-
-          if [ -f "icon.png" ]; then
-            cp icon.png assets/icon.png
-            npx capacitor-assets generate --android
-          fi
-
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Publish APK to GitHub Releases
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Release v1.0.${{ github.run_number }}
+          tag_name: v2.0.${{ github.run_number }}
+          name: Build v2.0.${{ github.run_number }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
