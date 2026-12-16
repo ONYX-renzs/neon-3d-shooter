@@ -9,7 +9,12 @@
     body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070913; font-family: 'Segoe UI', sans-serif; color: #fff; }
     #gameCanvas { display: block; width: 100%; height: 100%; }
 
-    /* Compact Top HUD */
+    #errBox {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(220, 38, 38, 0.95); color: #fff; padding: 14px; border-radius: 10px;
+      font-size: 12px; max-width: 90%; z-index: 999; display: none; word-break: break-word;
+    }
+
     #topHud {
       position: fixed; top: 8px; left: 8px; right: 8px;
       display: flex; justify-content: space-between; align-items: flex-start;
@@ -19,7 +24,7 @@
     .pill {
       background: rgba(12, 18, 36, 0.82); border: 1px solid rgba(0, 240, 255, 0.35);
       border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.15); backdrop-filter: blur(4px);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
     }
     .mini-btn {
       background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
@@ -28,7 +33,6 @@
     }
     .mini-btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; box-shadow: 0 0 8px #38bdf8; }
 
-    /* Floating Head Health Bars & Damage Numbers */
     #worldOverlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
     .head-bar {
       position: absolute; width: 54px; height: 6px; background: rgba(0,0,0,0.75);
@@ -46,7 +50,6 @@
       100% { opacity: 0; transform: translate(-50%, -180%) scale(0.85); }
     }
 
-    /* Crosshair for Shift-Lock */
     #crosshair {
       position: fixed; top: 50%; left: 50%; width: 16px; height: 16px;
       transform: translate(-50%, -50%); pointer-events: none; display: none; z-index: 8;
@@ -57,7 +60,6 @@
     #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
     #crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
 
-    /* Compact Mobile Joystick & Action Buttons */
     #joyZone {
       position: fixed; bottom: 16px; left: 16px; width: 84px; height: 84px;
       border-radius: 50%; background: rgba(15, 23, 42, 0.55);
@@ -92,7 +94,6 @@
       to { transform: scale(1.12); }
     }
 
-    /* Fatality Banner & Flash */
     #fatalityBanner {
       position: fixed; top: 28%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
       font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #f43f5e;
@@ -105,7 +106,6 @@
       transition: opacity 0.15s;
     }
 
-    /* Outfit Drawer */
     #outfitPanel {
       position: fixed; top: 42px; right: 8px; background: rgba(10, 15, 30, 0.92);
       border: 1px solid #38bdf8; border-radius: 10px; padding: 8px;
@@ -114,7 +114,6 @@
     .swatch-row { display: flex; gap: 5px; align-items: center; }
     .swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #fff; cursor: pointer; }
 
-    /* Game Over Overlay */
     #gameOver {
       position: fixed; inset: 0; background: rgba(5, 8, 20, 0.86);
       display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30;
@@ -127,13 +126,13 @@
   </style>
 </head>
 <body>
+  <div id="errBox"></div>
   <canvas id="gameCanvas"></canvas>
   <div id="worldOverlay"></div>
   <div id="crosshair"></div>
   <div id="screenFlash"></div>
   <div id="fatalityBanner">FATALITY!</div>
 
-  <!-- Compact Top HUD -->
   <div id="topHud">
     <div class="hud-group">
       <div class="pill" id="lvlText">LVL 1</div>
@@ -148,7 +147,6 @@
     </div>
   </div>
 
-  <!-- Outfit Customizer -->
   <div id="outfitPanel">
     <div class="swatch-row">Shirt:
       <span class="swatch" style="background:#38bdf8" onclick="setOutfit('shirt',0x38bdf8)"></span>
@@ -166,7 +164,6 @@
     </div>
   </div>
 
-  <!-- Compact On-Screen Joystick & Action Buttons (Tap Screen to Fire) -->
   <div id="joyZone"><div id="joyKnob"></div></div>
   <div id="actionPad">
     <button class="act-btn" id="finisherBtn">FINISH</button>
@@ -174,16 +171,26 @@
     <button class="act-btn" id="jumpBtn">JUMP</button>
   </div>
 
-  <!-- Game Over Screen -->
   <div id="gameOver">
     <h2>ELIMINATED</h2>
     <div id="finalStats">Reached Level 1</div>
     <button id="retryBtn">PLAY AGAIN</button>
   </div>
 
+  <script>
+    window.onerror = function(msg, url, line) {
+      var box = document.getElementById('errBox');
+      box.style.display = 'block';
+      box.textContent = 'Error: ' + msg + ' (Line ' + line + ')';
+    };
+  </script>
   <script src="three.min.js"></script>
   <script>
-    // --- AUDIO ENGINE ---
+    if (typeof THREE === 'undefined') {
+      document.getElementById('errBox').style.display = 'block';
+      document.getElementById('errBox').textContent = 'three.min.js not found! Make sure your GitHub YAML copied three.min.js into www/';
+    }
+
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
 
@@ -212,15 +219,9 @@
       if (bgmOn) {
         initAudio();
         let step = 0;
-        const notes = [110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98];
+        const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
         bgmTimer = setInterval(() => {
           if (!bgmOn) return;
           const isBoss = enemies.some(e => e.isBoss);
           const f = notes[step % notes.length] * (isBoss ? 1.25 : 1);
           const osc = actx.createOscillator(), g = actx.createGain();
-          osc.type = isBoss ? 'sawtooth' : 'triangle';
-          osc.frequency.setValueAtTime(f, actx.currentTime);
-          g.gain.setValueAtTime(0.05, actx.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
-          osc.connect(g); g.connect(actx.destination);
-          osc.start(); osc.stop(actx.currentTime + 0.19);
