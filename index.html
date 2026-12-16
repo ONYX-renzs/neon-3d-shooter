@@ -188,7 +188,7 @@
   <script>
     if (typeof THREE === 'undefined') {
       document.getElementById('errBox').style.display = 'block';
-      document.getElementById('errBox').textContent = 'three.min.js not found! Make sure your GitHub YAML copied three.min.js into www/';
+      document.getElementById('errBox').textContent = 'three.min.js missing from APK!';
     }
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -225,3 +225,4 @@
           const isBoss = enemies.some(e => e.isBoss);
           const f = notes[step % notes.length] * (isBoss ? 1.25 : 1);
           const osc = actx.createOscillator(), g = actx.createGain();
+          osc.type = isBoss ? 'sawtooth' : 'triangle';
