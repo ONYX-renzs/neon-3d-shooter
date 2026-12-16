@@ -6,8 +6,8 @@
   <title>Neon 3D Third-Person Shooter</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070913; font-family: 'Segoe UI', sans-serif; color: #fff; }
-    #gameCanvas { display: block; width: 100%; height: 100%; }
+    body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #070913; font-family: 'Segoe UI', sans-serif; color: #fff; }
+    #gameCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
 
     #errBox {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -186,43 +186,43 @@
   </script>
   <script src="three.min.js"></script>
   <script>
-    if (typeof THREE === 'undefined') {
-      document.getElementById('errBox').style.display = 'block';
-      document.getElementById('errBox').textContent = 'three.min.js missing from APK!';
-    }
+    window.addEventListener('load', function() {
+      if (typeof THREE === 'undefined') {
+        var box = document.getElementById('errBox');
+        box.style.display = 'block';
+        box.textContent = 'three.min.js missing from APK!';
+        return;
+      }
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
 
-    function initAudio() {
-      if (!actx) actx = new AudioCtx();
-      if (actx.state === 'suspended') actx.resume();
-    }
+      function initAudio() {
+        if (!actx) actx = new AudioCtx();
+        if (actx.state === 'suspended') actx.resume();
+      }
 
-    function playTone(freq, type, dur, vol = 0.15, slide = 0) {
-      if (!sfxOn) return;
-      initAudio();
-      const osc = actx.createOscillator();
-      const gain = actx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, actx.currentTime);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), actx.currentTime + dur);
-      gain.gain.setValueAtTime(vol, actx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
-      osc.connect(gain); gain.connect(actx.destination);
-      osc.start(); osc.stop(actx.currentTime + dur);
-    }
-
-    function toggleBGM() {
-      bgmOn = !bgmOn;
-      document.getElementById('bgmBtn').classList.toggle('active', bgmOn);
-      if (bgmOn) {
+      function playTone(freq, type, dur, vol = 0.15, slide = 0) {
+        if (!sfxOn) return;
         initAudio();
-        let step = 0;
-        const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
-        bgmTimer = setInterval(() => {
-          if (!bgmOn) return;
-          const isBoss = enemies.some(e => e.isBoss);
-          const f = notes[step % notes.length] * (isBoss ? 1.25 : 1);
-          const osc = actx.createOscillator(), g = actx.createGain();
-          osc.type = isBoss ? 'sawtooth' : 'triangle';
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, actx.currentTime);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), actx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, actx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        osc.connect(gain); gain.connect(actx.destination);
+        osc.start(); osc.stop(actx.currentTime + dur);
+      }
+
+      function toggleBGM() {
+        bgmOn = !bgmOn;
+        document.getElementById('bgmBtn').classList.toggle('active', bgmOn);
+        if (bgmOn) {
+          initAudio();
+          let step = 0;
+          const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
+          bgmTimer = setInterval(() => {
+            if (!bgmOn) return;
+            const isBoss = enemies.some(e => e.isBoss);
