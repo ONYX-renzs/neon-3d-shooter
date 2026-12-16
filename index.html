@@ -6,14 +6,8 @@
   <title>Neon 3D Third-Person Shooter</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #070913; font-family: 'Segoe UI', sans-serif; color: #fff; }
-    #gameCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
-
-    #errBox {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: rgba(220, 38, 38, 0.95); color: #fff; padding: 14px; border-radius: 10px;
-      font-size: 12px; max-width: 90%; z-index: 999; display: none; word-break: break-word;
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b19; font-family: 'Segoe UI', sans-serif; color: #fff; }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
     #topHud {
       position: fixed; top: 8px; left: 8px; right: 8px;
@@ -22,54 +16,37 @@
     }
     .hud-group { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; pointer-events: auto; }
     .pill {
-      background: rgba(12, 18, 36, 0.82); border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(12, 18, 36, 0.85); border: 1px solid rgba(0, 240, 255, 0.45);
       border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
     }
     .mini-btn {
-      background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
-      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 7px;
+      background: rgba(15, 23, 42, 0.88); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 7px;
       padding: 4px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
     }
     .mini-btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; box-shadow: 0 0 8px #38bdf8; }
 
-    #worldOverlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
-    .head-bar {
-      position: absolute; width: 54px; height: 6px; background: rgba(0,0,0,0.75);
-      border: 1px solid rgba(255,255,255,0.4); border-radius: 4px; transform: translate(-50%, -50%);
-      overflow: hidden;
-    }
-    .head-bar-fill { height: 100%; width: 100%; transition: width 0.1s; }
-    .dmg-num {
-      position: absolute; font-size: 13px; font-weight: 900; color: #fde047;
-      text-shadow: 0 0 6px #ef4444; transform: translate(-50%, -50%);
-      animation: floatUp 0.65s ease-out forwards;
-    }
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-      100% { opacity: 0; transform: translate(-50%, -180%) scale(0.85); }
-    }
-
     #crosshair {
-      position: fixed; top: 50%; left: 50%; width: 16px; height: 16px;
+      position: fixed; top: 50%; left: 50%; width: 18px; height: 18px;
       transform: translate(-50%, -50%); pointer-events: none; display: none; z-index: 8;
     }
     #crosshair::before, #crosshair::after {
       content: ''; position: absolute; background: #00f0ff; box-shadow: 0 0 6px #00f0ff;
     }
-    #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
-    #crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
+    #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
+    #crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
 
     #joyZone {
       position: fixed; bottom: 16px; left: 16px; width: 84px; height: 84px;
-      border-radius: 50%; background: rgba(15, 23, 42, 0.55);
-      border: 1.5px solid rgba(56, 189, 248, 0.45); z-index: 12;
+      border-radius: 50%; background: rgba(15, 23, 42, 0.6);
+      border: 1.5px solid rgba(56, 189, 248, 0.5); z-index: 12;
     }
     #joyKnob {
       position: absolute; top: 50%; left: 50%; width: 32px; height: 32px;
       margin: -16px 0 0 -16px; border-radius: 50%;
       background: radial-gradient(circle, #38bdf8, #0284c7);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
     }
 
     #actionPad {
@@ -78,24 +55,21 @@
     }
     .act-btn {
       width: 42px; height: 42px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(56, 189, 248, 0.6);
       color: #fff; font-size: 10px; font-weight: 800;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25); cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); cursor: pointer;
     }
     .act-btn:active { transform: scale(0.92); background: #0284c7; }
-    #abilityBtn { border-color: #c084fc; box-shadow: 0 0 10px rgba(192, 132, 252, 0.35); }
+    #abilityBtn { border-color: #c084fc; box-shadow: 0 0 10px rgba(192, 132, 252, 0.4); }
     #finisherBtn {
-      display: none; border-color: #f43f5e; background: rgba(225, 29, 72, 0.9);
-      box-shadow: 0 0 16px #f43f5e; animation: pulseFin 0.6s infinite alternate;
+      display: none; border-color: #f43f5e; background: rgba(225, 29, 72, 0.95);
+      box-shadow: 0 0 16px #f43f5e; animation: pulseFin 0.55s infinite alternate;
     }
-    @keyframes pulseFin {
-      from { transform: scale(1); }
-      to { transform: scale(1.12); }
-    }
+    @keyframes pulseFin { from { transform: scale(1); } to { transform: scale(1.14); } }
 
     #fatalityBanner {
-      position: fixed; top: 28%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+      position: fixed; top: 26%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
       font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #f43f5e;
       text-shadow: 0 0 18px #f43f5e, 0 0 32px #fde047;
       pointer-events: none; opacity: 0; transition: all 0.25s ease-out; z-index: 25;
@@ -107,7 +81,7 @@
     }
 
     #outfitPanel {
-      position: fixed; top: 42px; right: 8px; background: rgba(10, 15, 30, 0.92);
+      position: fixed; top: 42px; right: 8px; background: rgba(10, 15, 30, 0.94);
       border: 1px solid #38bdf8; border-radius: 10px; padding: 8px;
       display: none; flex-direction: column; gap: 6px; z-index: 20; font-size: 11px;
     }
@@ -115,7 +89,7 @@
     .swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #fff; cursor: pointer; }
 
     #gameOver {
-      position: fixed; inset: 0; background: rgba(5, 8, 20, 0.86);
+      position: fixed; inset: 0; background: rgba(5, 8, 20, 0.88);
       display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30;
     }
     #gameOver h2 { margin: 0 0 8px; color: #f43f5e; font-size: 26px; text-shadow: 0 0 12px #f43f5e; }
@@ -126,9 +100,7 @@
   </style>
 </head>
 <body>
-  <div id="errBox"></div>
   <canvas id="gameCanvas"></canvas>
-  <div id="worldOverlay"></div>
   <div id="crosshair"></div>
   <div id="screenFlash"></div>
   <div id="fatalityBanner">FATALITY!</div>
@@ -149,15 +121,15 @@
 
   <div id="outfitPanel">
     <div class="swatch-row">Shirt:
-      <span class="swatch" style="background:#38bdf8" onclick="setOutfit('shirt',0x38bdf8)"></span>
-      <span class="swatch" style="background:#f43f5e" onclick="setOutfit('shirt',0xf43f5e)"></span>
-      <span class="swatch" style="background:#a855f7" onclick="setOutfit('shirt',0xa855f7)"></span>
-      <span class="swatch" style="background:#10b981" onclick="setOutfit('shirt',0x10b981)"></span>
+      <span class="swatch" style="background:#38bdf8" onclick="setOutfit('shirt','#38bdf8')"></span>
+      <span class="swatch" style="background:#f43f5e" onclick="setOutfit('shirt','#f43f5e')"></span>
+      <span class="swatch" style="background:#a855f7" onclick="setOutfit('shirt','#a855f7')"></span>
+      <span class="swatch" style="background:#10b981" onclick="setOutfit('shirt','#10b981')"></span>
     </div>
     <div class="swatch-row">Pants:
-      <span class="swatch" style="background:#1e293b" onclick="setOutfit('pants',0x1e293b)"></span>
-      <span class="swatch" style="background:#3b82f6" onclick="setOutfit('pants',0x3b82f6)"></span>
-      <span class="swatch" style="background:#f59e0b" onclick="setOutfit('pants',0xf59e0b)"></span>
+      <span class="swatch" style="background:#1e293b" onclick="setOutfit('pants','#1e293b')"></span>
+      <span class="swatch" style="background:#3b82f6" onclick="setOutfit('pants','#3b82f6')"></span>
+      <span class="swatch" style="background:#f59e0b" onclick="setOutfit('pants','#f59e0b')"></span>
     </div>
     <div class="swatch-row">Hat:
       <button class="mini-btn" onclick="toggleHat()">Toggle Cap</button>
@@ -178,51 +150,81 @@
   </div>
 
   <script>
-    window.onerror = function(msg, url, line) {
-      var box = document.getElementById('errBox');
-      box.style.display = 'block';
-      box.textContent = 'Error: ' + msg + ' (Line ' + line + ')';
-    };
-  </script>
-  <script src="three.min.js"></script>
-  <script>
-    window.addEventListener('load', function() {
-      if (typeof THREE === 'undefined') {
-        var box = document.getElementById('errBox');
-        box.style.display = 'block';
-        box.textContent = 'three.min.js missing from APK!';
-        return;
-      }
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
+    function resize() {
+      canvas.width = window.innerWidth || 800;
+      canvas.height = window.innerHeight || 400;
+    }
+    window.addEventListener('resize', resize);
+    resize();
 
-      function initAudio() {
-        if (!actx) actx = new AudioCtx();
-        if (actx.state === 'suspended') actx.resume();
-      }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
 
-      function playTone(freq, type, dur, vol = 0.15, slide = 0) {
-        if (!sfxOn) return;
+    function initAudio() {
+      if (!actx) actx = new AudioCtx();
+      if (actx.state === 'suspended') actx.resume();
+    }
+
+    function playTone(freq, type, dur, vol, slide) {
+      if (!sfxOn) return;
+      try {
         initAudio();
         const osc = actx.createOscillator();
         const gain = actx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, actx.currentTime);
         if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), actx.currentTime + dur);
-        gain.gain.setValueAtTime(vol, actx.currentTime);
+        gain.gain.setValueAtTime(vol || 0.14, actx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
         osc.connect(gain); gain.connect(actx.destination);
         osc.start(); osc.stop(actx.currentTime + dur);
-      }
+      } catch (e) {}
+    }
 
-      function toggleBGM() {
-        bgmOn = !bgmOn;
-        document.getElementById('bgmBtn').classList.toggle('active', bgmOn);
-        if (bgmOn) {
-          initAudio();
-          let step = 0;
-          const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
-          bgmTimer = setInterval(() => {
-            if (!bgmOn) return;
-            const isBoss = enemies.some(e => e.isBoss);
+    function toggleBGM() {
+      bgmOn = !bgmOn;
+      document.getElementById('bgmBtn').classList.toggle('active', bgmOn);
+      if (bgmOn) {
+        initAudio();
+        let step = 0;
+        const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
+        bgmTimer = setInterval(function() {
+          if (!bgmOn) return;
+          const isBoss = enemies.some(e => e.isBoss);
+          const f = notes[step % notes.length] * (isBoss ? 1.25 : 1);
+          playTone(f, isBoss ? 'sawtooth' : 'triangle', 0.18, 0.05, 0);
+          step++;
+        }, 210);
+      } else {
+        clearInterval(bgmTimer);
+      }
+    }
+
+    const outfit = { shirt: '#38bdf8', pants: '#1e293b', hat: true };
+    function setOutfit(part, col) { outfit[part] = col; }
+    function toggleHat() { outfit.hat = !outfit.hat; }
+
+    const WEAPONS = new Array(
+      { name: 'PISTOL', rate: 210, speed: 48, dmg: 28, spread: 0.02, count: 1, color: '#00f0ff', pitch: 520 },
+      { name: 'SHOTGUN', rate: 540, speed: 40, dmg: 20, spread: 0.24, count: 5, color: '#f59e0b', pitch: 220 },
+      { name: 'RIFLE', rate: 105, speed: 56, dmg: 16, spread: 0.06, count: 1, color: '#22c55e', pitch: 660 },
+      { name: 'PLASMA', rate: 460, speed: 34, dmg: 80, spread: 0.01, count: 1, color: '#e879f9', pitch: 340 }
+    );
+    let weaponIdx = 0, lastShot = 0;
+
+    const player = { x: 0, y: 0, z: 0, vy: 0, onGround: true, yaw: 0, walkPhase: 0 };
+    const state = {
+      hp: 100, maxHp: 100, level: 1, combo: 0, comboTimer: 0,
+      shiftLock: false, camYaw: 0, shake: 0, abilityCd: 0,
+      gameOver: false, inFinisher: false, timeScale: 1.0
+    };
+
+    const bullets = new Array();
+    const enemyBullets = new Array();
+    const enemies = new Array();
+    const obstacles = new Array();
+    const particles = new Array();
+    const floatTexts = new Array();
