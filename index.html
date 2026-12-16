@@ -1,230 +1,167 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Neon 3D Third-Person Shooter</title>
+  <title>Neon 3D Shooter</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b19; font-family: 'Segoe UI', sans-serif; color: #fff; }
-    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-
-    #topHud {
-      position: fixed; top: 8px; left: 8px; right: 8px;
-      display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10;
-    }
-    .hud-group { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; pointer-events: auto; }
-    .pill {
-      background: rgba(12, 18, 36, 0.85); border: 1px solid rgba(0, 240, 255, 0.45);
-      border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
-    }
-    .mini-btn {
-      background: rgba(15, 23, 42, 0.88); color: #e2e8f0;
-      border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 7px;
-      padding: 4px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
-    }
-    .mini-btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; box-shadow: 0 0 8px #38bdf8; }
-
-    #crosshair {
-      position: fixed; top: 50%; left: 50%; width: 18px; height: 18px;
-      transform: translate(-50%, -50%); pointer-events: none; display: none; z-index: 8;
-    }
-    #crosshair::before, #crosshair::after {
-      content: ''; position: absolute; background: #00f0ff; box-shadow: 0 0 6px #00f0ff;
-    }
-    #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
-    #crosshair::after { left: 8px; top: 0; width: 2px; height: 18px; }
-
-    #joyZone {
-      position: fixed; bottom: 16px; left: 16px; width: 84px; height: 84px;
-      border-radius: 50%; background: rgba(15, 23, 42, 0.6);
-      border: 1.5px solid rgba(56, 189, 248, 0.5); z-index: 12;
-    }
-    #joyKnob {
-      position: absolute; top: 50%; left: 50%; width: 32px; height: 32px;
-      margin: -16px 0 0 -16px; border-radius: 50%;
-      background: radial-gradient(circle, #38bdf8, #0284c7);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
-    }
-
-    #actionPad {
-      position: fixed; bottom: 16px; right: 16px;
-      display: flex; gap: 8px; align-items: flex-end; z-index: 12;
-    }
-    .act-btn {
-      width: 42px; height: 42px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(56, 189, 248, 0.6);
-      color: #fff; font-size: 10px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); cursor: pointer;
-    }
-    .act-btn:active { transform: scale(0.92); background: #0284c7; }
-    #abilityBtn { border-color: #c084fc; box-shadow: 0 0 10px rgba(192, 132, 252, 0.4); }
-    #finisherBtn {
-      display: none; border-color: #f43f5e; background: rgba(225, 29, 72, 0.95);
-      box-shadow: 0 0 16px #f43f5e; animation: pulseFin 0.55s infinite alternate;
-    }
-    @keyframes pulseFin { from { transform: scale(1); } to { transform: scale(1.14); } }
-
-    #fatalityBanner {
-      position: fixed; top: 26%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
-      font-size: 28px; font-weight: 900; letter-spacing: 3px; color: #f43f5e;
-      text-shadow: 0 0 18px #f43f5e, 0 0 32px #fde047;
-      pointer-events: none; opacity: 0; transition: all 0.25s ease-out; z-index: 25;
-    }
-    #fatalityBanner.show { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
-    #screenFlash {
-      position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 22;
-      transition: opacity 0.15s;
-    }
-
-    #outfitPanel {
-      position: fixed; top: 42px; right: 8px; background: rgba(10, 15, 30, 0.94);
-      border: 1px solid #38bdf8; border-radius: 10px; padding: 8px;
-      display: none; flex-direction: column; gap: 6px; z-index: 20; font-size: 11px;
-    }
-    .swatch-row { display: flex; gap: 5px; align-items: center; }
-    .swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #fff; cursor: pointer; }
-
-    #gameOver {
-      position: fixed; inset: 0; background: rgba(5, 8, 20, 0.88);
-      display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30;
-    }
-    #gameOver h2 { margin: 0 0 8px; color: #f43f5e; font-size: 26px; text-shadow: 0 0 12px #f43f5e; }
-    #retryBtn {
-      margin-top: 12px; padding: 8px 18px; font-size: 13px; font-weight: 800;
-      background: #0ea5e9; color: #fff; border: none; border-radius: 8px; cursor: pointer;
-    }
+    * { box-sizing: border-box; -webkit-user-select: none; user-select: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b19; font-family: sans-serif; color: #fff; }
+    #c { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+    #hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+    .grp { display: flex; gap: 5px; pointer-events: auto; }
+    .pill, .btn { background: rgba(12,18,36,0.88); border: 1px solid #38bdf8; border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: bold; color: #fff; }
+    .btn.on { background: #0284c7; }
+    #joy { position: fixed; bottom: 16px; left: 16px; width: 82px; height: 82px; border-radius: 50%; background: rgba(15,23,42,0.65); border: 1.5px solid #38bdf8; z-index: 12; }
+    #knob { position: absolute; top: 25px; left: 25px; width: 30px; height: 30px; border-radius: 50%; background: #38bdf8; }
+    #pad { position: fixed; bottom: 16px; right: 16px; display: flex; gap: 8px; z-index: 12; }
+    .abtn { width: 42px; height: 42px; border-radius: 50%; background: rgba(15,23,42,0.85); border: 1.5px solid #38bdf8; color: #fff; font-size: 9px; font-weight: bold; }
+    #finBtn { display: none; border-color: #f43f5e; background: #e11d48; }
+    #outfit { position: fixed; top: 38px; right: 8px; background: #0f172a; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px; display: none; z-index: 20; font-size: 11px; }
+    #over { position: fixed; inset: 0; background: rgba(5,8,20,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
-  <div id="crosshair"></div>
-  <div id="screenFlash"></div>
-  <div id="fatalityBanner">FATALITY!</div>
-
-  <div id="topHud">
-    <div class="hud-group">
-      <div class="pill" id="lvlText">LVL 1</div>
-      <div class="pill" id="comboText">0x COMBO</div>
-      <button class="mini-btn active" id="gunBtn">PISTOL</button>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div class="grp">
+      <div class="pill" id="lvl">LVL 1</div>
+      <div class="pill" id="cmb">0x</div>
+      <button class="btn on" id="gunBtn">PISTOL</button>
     </div>
-    <div class="hud-group">
-      <button class="mini-btn" id="shiftBtn">LOCK</button>
-      <button class="mini-btn" id="outfitBtn">OUTFIT</button>
-      <button class="mini-btn active" id="sfxBtn">SFX</button>
-      <button class="mini-btn" id="bgmBtn">BGM</button>
+    <div class="grp">
+      <button class="btn" id="lockBtn">LOCK</button>
+      <button class="btn" id="outBtn">OUTFIT</button>
+      <button class="btn on" id="sfxBtn">SFX</button>
+      <button class="btn" id="bgmBtn">BGM</button>
     </div>
   </div>
-
-  <div id="outfitPanel">
-    <div class="swatch-row">Shirt:
-      <span class="swatch" style="background:#38bdf8" onclick="setOutfit('shirt','#38bdf8')"></span>
-      <span class="swatch" style="background:#f43f5e" onclick="setOutfit('shirt','#f43f5e')"></span>
-      <span class="swatch" style="background:#a855f7" onclick="setOutfit('shirt','#a855f7')"></span>
-      <span class="swatch" style="background:#10b981" onclick="setOutfit('shirt','#10b981')"></span>
-    </div>
-    <div class="swatch-row">Pants:
-      <span class="swatch" style="background:#1e293b" onclick="setOutfit('pants','#1e293b')"></span>
-      <span class="swatch" style="background:#3b82f6" onclick="setOutfit('pants','#3b82f6')"></span>
-      <span class="swatch" style="background:#f59e0b" onclick="setOutfit('pants','#f59e0b')"></span>
-    </div>
-    <div class="swatch-row">Hat:
-      <button class="mini-btn" onclick="toggleHat()">Toggle Cap</button>
-    </div>
+  <div id="outfit">
+    Shirt: <button class="btn" onclick="shirt='#38bdf8'">Blue</button> <button class="btn" onclick="shirt='#f43f5e'">Red</button> <button class="btn" onclick="shirt='#a855f7'">Purple</button><br><br>
+    Pants: <button class="btn" onclick="pants='#1e293b'">Dark</button> <button class="btn" onclick="pants='#3b82f6'">Jeans</button> <button class="btn" onclick="pants='#f59e0b'">Gold</button>
   </div>
-
-  <div id="joyZone"><div id="joyKnob"></div></div>
-  <div id="actionPad">
-    <button class="act-btn" id="finisherBtn">FINISH</button>
-    <button class="act-btn" id="abilityBtn">NOVA</button>
-    <button class="act-btn" id="jumpBtn">JUMP</button>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="pad">
+    <button class="abtn" id="finBtn">FINISH</button>
+    <button class="abtn" id="novaBtn">NOVA</button>
+    <button class="abtn" id="jmpBtn">JUMP</button>
   </div>
-
-  <div id="gameOver">
-    <h2>ELIMINATED</h2>
-    <div id="finalStats">Reached Level 1</div>
-    <button id="retryBtn">PLAY AGAIN</button>
+  <div id="over">
+    <h2 style="color:#f43f5e;margin:0 0 8px;">ELIMINATED</h2>
+    <div id="stat">Level 1</div>
+    <button class="btn" style="margin-top:12px;padding:8px 16px;" onclick="reset()">PLAY AGAIN</button>
   </div>
-
   <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    var c = document.getElementById('c'), ctx = c.getContext('2d');
+    function fit() { c.width = window.innerWidth || 800; c.height = window.innerHeight || 400; }
+    window.addEventListener('resize', fit); fit();
 
-    function resize() {
-      canvas.width = window.innerWidth || 800;
-      canvas.height = window.innerHeight || 400;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let actx = null, sfxOn = true, bgmOn = false, bgmTimer = null;
-
-    function initAudio() {
-      if (!actx) actx = new AudioCtx();
-      if (actx.state === 'suspended') actx.resume();
-    }
-
-    function playTone(freq, type, dur, vol, slide) {
-      if (!sfxOn) return;
+    var actx = null, sfx = true, bgm = false, bgmId = null;
+    function tone(f, t, d, v) {
+      if (!sfx) return;
       try {
-        initAudio();
-        const osc = actx.createOscillator();
-        const gain = actx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, actx.currentTime);
-        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), actx.currentTime + dur);
-        gain.gain.setValueAtTime(vol || 0.14, actx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
-        osc.connect(gain); gain.connect(actx.destination);
-        osc.start(); osc.stop(actx.currentTime + dur);
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = t; o.frequency.value = f;
+        g.gain.setValueAtTime(v || 0.12, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
       } catch (e) {}
     }
 
-    function toggleBGM() {
-      bgmOn = !bgmOn;
-      document.getElementById('bgmBtn').classList.toggle('active', bgmOn);
-      if (bgmOn) {
-        initAudio();
-        let step = 0;
-        const notes = new Array(110, 110, 146.83, 130.81, 164.81, 146.83, 130.81, 98);
-        bgmTimer = setInterval(function() {
-          if (!bgmOn) return;
-          const isBoss = enemies.some(e => e.isBoss);
-          const f = notes[step % notes.length] * (isBoss ? 1.25 : 1);
-          playTone(f, isBoss ? 'sawtooth' : 'triangle', 0.18, 0.05, 0);
-          step++;
-        }, 210);
-      } else {
-        clearInterval(bgmTimer);
+    var shirt = '#38bdf8', pants = '#1e293b';
+    var guns = [
+      { n: 'PISTOL', r: 220, s: 46, d: 28, sp: 0.02, cnt: 1, col: '#00f0ff', p: 520 },
+      { n: 'SHOTGUN', r: 540, s: 38, d: 20, sp: 0.25, cnt: 5, col: '#f59e0b', p: 220 },
+      { n: 'RIFLE', r: 105, s: 54, d: 16, sp: 0.06, cnt: 1, col: '#22c55e', p: 660 },
+      { n: 'PLASMA', r: 460, s: 32, d: 80, sp: 0.01, cnt: 1, col: '#e879f9', p: 340 }
+    ];
+    var gIdx = 0, lastFire = 0;
+    var p = { x: 0, y: 0, z: 0, vy: 0, gnd: true, yaw: 0, walk: 0 };
+    var st = { hp: 100, max: 100, lvl: 1, cmb: 0, lock: false, cyaw: 0, shk: 0, cd: 0, over: false, fin: false, ts: 1 };
+    var bul = [], ebul = [], ens = [], obs = [], pts = [], txt = [], bms = [];
+    var cols = ['#00f0ff', '#f43f5e', '#a855f7', '#10b981', '#f59e0b'];
+
+    function initArena() {
+      obs = [];
+      for (var i = 0; i < 8; i++) {
+        var a = (i / 8) * Math.PI * 2 + st.lvl * 0.4, d = 10 + (i % 3) * 6;
+        obs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d });
       }
     }
-
-    const outfit = { shirt: '#38bdf8', pants: '#1e293b', hat: true };
-    function setOutfit(part, col) { outfit[part] = col; }
-    function toggleHat() { outfit.hat = !outfit.hat; }
-
-    const WEAPONS = new Array(
-      { name: 'PISTOL', rate: 210, speed: 48, dmg: 28, spread: 0.02, count: 1, color: '#00f0ff', pitch: 520 },
-      { name: 'SHOTGUN', rate: 540, speed: 40, dmg: 20, spread: 0.24, count: 5, color: '#f59e0b', pitch: 220 },
-      { name: 'RIFLE', rate: 105, speed: 56, dmg: 16, spread: 0.06, count: 1, color: '#22c55e', pitch: 660 },
-      { name: 'PLASMA', rate: 460, speed: 34, dmg: 80, spread: 0.01, count: 1, color: '#e879f9', pitch: 340 }
-    );
-    let weaponIdx = 0, lastShot = 0;
-
-    const player = { x: 0, y: 0, z: 0, vy: 0, onGround: true, yaw: 0, walkPhase: 0 };
-    const state = {
-      hp: 100, maxHp: 100, level: 1, combo: 0, comboTimer: 0,
-      shiftLock: false, camYaw: 0, shake: 0, abilityCd: 0,
-      gameOver: false, inFinisher: false, timeScale: 1.0
-    };
-
-    const bullets = new Array();
-    const enemyBullets = new Array();
-    const enemies = new Array();
-    const obstacles = new Array();
-    const particles = new Array();
-    const floatTexts = new Array();
+    function spawnWave() {
+      var bossLvl = (st.lvl % 3 === 0);
+      var cnt = bossLvl ? 2 : Math.min(8, 2 + st.lvl);
+      for (var i = 0; i < cnt; i++) addEnemy(false);
+      if (bossLvl) addEnemy(true);
+      document.getElementById('lvl').textContent = bossLvl ? 'LVL ' + st.lvl + ' BOSS' : 'LVL ' + st.lvl;
+    }
+    function addEnemy(boss) {
+      var a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 10;
+      var mhp = boss ? 280 + st.lvl * 80 : 45 + st.lvl * 14;
+      ens.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, hp: mhp, max: mhp, boss: boss, stag: false, s: boss ? 2.1 : 1, spd: boss ? 4.2 : 5.2, cd: 1.5, scd: 4.5 });
+    }
+    function proj(wx, wy, wz) {
+      var cd = st.lock ? 7.5 : 12.5, ch = st.lock ? 3.8 : 7.5, sh = st.lock ? 1.2 : 0;
+      var sy = Math.sin(st.cyaw), cy = Math.cos(st.cyaw);
+      var sx = st.shk > 0 ? (Math.random() - 0.5) * st.shk : 0;
+      var cx = p.x + sy * cd + cy * sh + sx, cy2 = p.y + ch, cz = p.z + cy * cd - sy * sh;
+      var dx = wx - cx, dy = wy - cy2, dz = wz - cz;
+      var rx = dx * cy - dz * sy, rz = dx * sy + dz * cy;
+      var pt = st.lock ? 0.24 : 0.46, cp = Math.cos(pt), sp = Math.sin(pt);
+      var py = dy * cp + rz * sp, pz = -dy * sp + rz * cp, dep = -pz;
+      if (dep <= 0.4) return null;
+      var fov = Math.min(c.width, c.height) * 0.88;
+      return { x: c.width * 0.5 + (rx / dep) * fov, y: c.height * 0.5 - (py / dep) * fov, sc: fov / dep, d: dep };
+    }
+    function box(x, y, z, w, h, d, ct, cf, cs) {
+      var hw = w * 0.5, hd = d * 0.5;
+      var p0 = proj(x - hw, y + h, z - hd), p1 = proj(x + hw, y + h, z - hd), p2 = proj(x + hw, y + h, z + hd), p3 = proj(x - hw, y + h, z + hd);
+      var b2 = proj(x + hw, y, z + hd), b3 = proj(x - hw, y, z + hd), b0 = proj(x - hw, y, z - hd);
+      if (!p0 || !p1 || !p2 || !p3 || !b2 || !b3 || !b0) return;
+      ctx.fillStyle = ct; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.fill();
+      ctx.fillStyle = cf; ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(b3.x, b3.y); ctx.fill();
+      ctx.fillStyle = cs; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(b3.x, b3.y); ctx.lineTo(b0.x, b0.y); ctx.fill();
+    }
+    function bar(x, y, z, pct, col, w) {
+      var q = proj(x, y, z); if (!q) return;
+      ctx.fillStyle = '#000'; ctx.fillRect(q.x - w * 0.5, q.y - 4, w, 6);
+      ctx.fillStyle = col; ctx.fillRect(q.x - w * 0.5 + 1, q.y - 3, Math.max(0, (w - 2) * pct), 4);
+    }
+    function boom(x, y, z, col, n) {
+      for (var i = 0; i < n; i++) pts.push({ x: x, y: y, z: z, vx: (Math.random() - 0.5) * 14, vy: Math.random() * 10 + 2, vz: (Math.random() - 0.5) * 14, col: col, l: 0.45 });
+    }
+    function shoot(dx, dz) {
+      if (st.over || st.fin) return;
+      var now = Date.now(), g = guns[gIdx];
+      if (now - lastFire < g.r) return;
+      lastFire = now; tone(g.p, 'sawtooth', 0.1, 0.12); st.shk = 0.2;
+      var ba = Math.atan2(dx, dz);
+      for (var i = 0; i < g.cnt; i++) {
+        var a = ba + (Math.random() - 0.5) * g.sp;
+        bul.push({ x: p.x, y: p.y + 1.4, z: p.z, vx: Math.sin(a) * g.s, vz: Math.cos(a) * g.s, d: g.d, col: g.col, l: 1.3 });
+      }
+    }
+    function hitEn(en, d) {
+      en.hp -= d; txt.push({ x: en.x, y: en.boss ? 4.2 : 2.2, z: en.z, t: '-' + d, l: 0.6 }); tone(150, 'square', 0.07, 0.1);
+      if (en.boss && en.hp > 0 && en.hp <= en.max * 0.25 && !en.stag) { en.stag = true; document.getElementById('finBtn').style.display = 'block'; }
+      if (en.hp <= 0) {
+        if (en.boss) document.getElementById('finBtn').style.display = 'none';
+        boom(en.x, 1.2, en.z, en.boss ? '#f43f5e' : '#fb923c', 18);
+        ens.splice(ens.indexOf(en), 1); st.cmb++; document.getElementById('cmb').textContent = st.cmb + 'x'; tone(440, 'triangle', 0.18, 0.14);
+      }
+    }
+    function finisher() {
+      var b = null; for (var i = 0; i < ens.length; i++) if (ens[i].boss && ens[i].stag) b = ens[i];
+      if (!b || st.fin) return;
+      st.fin = true; st.ts = 0.2; document.getElementById('finBtn').style.display = 'none';
+      p.x = b.x; p.z = b.z + 3; bms.push({ x: b.x, z: b.z, l: 0.8 }); tone(140, 'sawtooth', 0.6, 0.22); st.shk = 0.8;
+      setTimeout(function() {
+        var idx = ens.indexOf(b);
+        if (idx > -1) { boom(b.x, 2, b.z, '#fde047', 35); txt.push({ x: b.x, y: 4.5, z: b.z, t: '9999 FATALITY', l: 1 }); ens.splice(idx, 1); st.hp = st.max; st.cmb += 5; document.getElementById('cmb').textContent = st.cmb + 'x'; }
+        st.ts = 1; st.fin = false;
+      }, 600);
+    }
+    function reset() {
+      ens = []; bul = []; ebul = []; p.x = 0; p.y = 0; p.z = 0; st.hp = 100; st.lvl = 1; st.cmb = 0; st.over = false;
